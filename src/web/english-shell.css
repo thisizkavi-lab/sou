@@ -253,10 +253,20 @@
 html,
 body {
   height: 100%;
-  overflow: hidden;
+  margin: 0;
+  overflow: clip;
   overscroll-behavior: none;
 }
+/* Removing the shell from document flow also prevents descendant overflow
+   from enlarging the document's scrolling box on WebKit and Chromium. */
+body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
 #root {
+  position: fixed;
+  inset: 0;
   height: 100%;
   height: 100dvh;
   overflow: hidden;
