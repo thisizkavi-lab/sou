@@ -22,7 +22,7 @@ export const emptyLearning = {
 const chapterNumber = /^(?:0[1-9]|[1-8]\d|9[0-7])$/
 const vocabularyTopic = /^(?:0[1-9]|[1-6]\d|7[0-8])$/
 const vocabularyView = /^\/lesson\/98\/study(?:\/(?:0[1-9]|[1-6]\d|7[0-8]))?$/
-const activityKey = /^(?:vocab-(?:[1-9]|[1-6]\d|7[0-8])-(?:group|mode|revealed)|quiz-\d{2}-(?:en|ja)|alphabet-(?:round|index|answers)|tongue-(?:index|chunk|delivery|extra)|ipa-(?:study|practice)|orientation-step|plan-(?:draft|outlook)|humor-(?:view|answer|branch|reply))$/
+const activityKey = /^(?:vocab-(?:[1-9]|[1-6]\d|7[0-8])-(?:group|mode|revealed)|quiz-\d{2}-(?:en|ja)|alphabet-(?:round|index|answers|v2-(?:round|index|answers|review))|handwriting-(?:letter|form)|tongue-(?:index|chunk|delivery|extra)|ipa-(?:study|practice)|orientation-step|plan-(?:draft|outlook)|humor-(?:view|answer|branch|reply))$/
 
 export function learningItem(id, item) {
   if (typeof item?.en !== 'string' || !item.en.trim() || item.en.length >= 5000) return null

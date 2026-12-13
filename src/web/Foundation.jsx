@@ -1,7 +1,7 @@
 import japaneseFoundation from '../course/locales/ja/foundations.json'
 import { RichText, SourceContent } from './ContentBlocks'
 import { useLanguage } from './Language'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { foundationReading, twisterGuidance } from '../course/foundations-en'
 import { alphabet, tongueGroups, allTwisters } from '../data'
 import { getFoundationNavigation } from './pathway'
@@ -12,6 +12,7 @@ import CurriculumIcon, { foundationIcon } from './CurriculumIcon'
 import OrientationFigure, { orientationFigures } from './OrientationFigures'
 import OrientationPractice from './OrientationPractice'
 import StudyPlan from './StudyPlan.jsx'
+import { useLetterAudio } from './useLetterAudio'
 import AlphabetRecognition from './AlphabetRecognition.jsx'
 import HandwritingWorksheets from './HandwritingWorksheets.jsx'
 import IpaReference from './IpaReference.jsx'
@@ -80,37 +81,22 @@ export function FoundationShell({ route, title, subtitle, sections = [], childre
   )
 }
 
+const letterNames = [
+  'eɪ', 'bi', 'si', 'di', 'i', 'ɛf', 'dʒi', 'eɪtʃ', 'aɪ', 'dʒeɪ', 'keɪ', 'ɛl', 'ɛm',
+  'ɛn', 'oʊ', 'pi', 'kju', 'ɑɹ', 'ɛs', 'ti', 'ju', 'vi', 'ˈdʌbəlju', 'ɛks', 'waɪ', 'zi',
+]
+
 function AlphabetBoard({ showcase = false }) {
   const { t, language } = useLanguage()
   const [selected, setSelected] = useState('')
-  const [message, setMessage] = useState('')
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
-  const speak = (letter) => {
-    setSelected(letter)
-    if (!('speechSynthesis' in window)) {
-      setMessage(
-        t("Your browser does not support letter playback. Use the alphabet video below."),
-      )
-      return
-    }
-    window.speechSynthesis.cancel()
-    const voice = new SpeechSynthesisUtterance(letter.toUpperCase())
-    voice.lang = 'en-US'
-    voice.onerror = (event) => {
-      if (!['canceled', 'interrupted'].includes(event.error))
-        setMessage(
-          t("Letter playback is unavailable on this device. You can use the alphabet video instead."),
-        )
-    }
-    window.speechSynthesis.speak(voice)
-    setMessage(`Letter ${letter}. Device voice.`)
-  }
+  const { play, prepare, playing, error } = useLetterAudio()
+  const capital = selected.toUpperCase()
   return (
     <div className={`rf-alphabet${showcase ? " rf-alphabet--showcase" : ""}`}>
-      {[t("Uppercase"), t("Lowercase")].map((label, i) => (
-        <section key={label}>
+      {['Uppercase', 'Lowercase'].map((form, i) => (
+        <section key={form}>
           <h3>
-            {showcase ? (language === "ja" ? (i ? "小文字（small letters）" : "大文字（capital letters）") : (i ? "lowercase (small) letters" : "uppercase (capital) letters")) : <>{label} <span>{i ? t("small letters") : t("capital letters")}</span></>}
+            {showcase ? (language === "ja" ? (i ? "小文字（small letters）" : "大文字（capital letters）") : t(i ? "lowercase (small) letters" : "uppercase (capital) letters")) : <>{t(form)} <span>{i ? t("small letters") : t("capital letters")}</span></>}
           </h3>
           <div>
             {alphabet.map((letter) => {
@@ -119,9 +105,16 @@ function AlphabetBoard({ showcase = false }) {
                 <button
                   type="button"
                   key={value}
-                  aria-label={`Hear ${label.toLowerCase()} ${value}`}
+                  aria-label={language === 'ja' ? `${t(form)} ${value} を聞く` : t('Hear {form} {letter}', { form: t(form).toLowerCase(), letter: value })}
                   aria-pressed={selected === value}
-                  onClick={() => speak(value)}
+                  data-playing={playing === letter || undefined}
+                  data-paired={capital === letter || undefined}
+                  onPointerEnter={() => prepare(letter)}
+                  onFocus={() => prepare(letter)}
+                  onClick={() => {
+                    setSelected(value)
+                    play(letter)
+                  }}
                 >
                   {value}
                 </button>
@@ -131,7 +124,15 @@ function AlphabetBoard({ showcase = false }) {
         </section>
       ))}
       <p className="ip-context" role="status">
-        {message || (showcase ? (language === "ja" ? "文字を押して名前を聞いてみよう。" : "Choose a letter to hear its name.") : t("Select a letter to hear its name. Uses your device’s speech voice."))}
+        {error
+          ? t('Letter playback is unavailable on this device. You can use the alphabet video instead.')
+          : selected
+            ? <span className="rf-letter-name" lang="en">
+                <Glyph name="speaker" size={16} />
+                <strong>{capital} {capital.toLowerCase()}</strong>
+                <span>/{letterNames[alphabet.indexOf(capital)]}/</span>
+              </span>
+            : language === 'ja' ? '文字を押して名前を聞いてみよう。' : t('Choose a letter to hear its name.')}
       </p>
     </div>
   )
