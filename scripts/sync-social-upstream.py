@@ -92,7 +92,7 @@ store.write_text(store_text, encoding="utf-8")
 edit("components/PracticeLessonView.tsx", [
     ("import { stopSpeech }", "import { CourseMemory, useActivityValue } from '../../CourseMemory';\nimport { stopSpeech }"),
     ("    isPhraseSaved,\n", "    isPhraseSaved: storeIsPhraseSaved,\n"),
-    ("  const phrases = lesson.practicePhrases;", "  const phrases = lesson.practicePhrases;\n  const memory = React.useContext(CourseMemory);\n  const isPhraseSaved = (id: string) => memory ? memory.savedIds.has('sf2:' + lesson.lessonNumber + ':' + id) : storeIsPhraseSaved(id);"),
+    ("  } = useLearnerStore();\n\n  const phrases = lesson.practicePhrases;", "  } = useLearnerStore();\n\n  const phrases = lesson.practicePhrases;\n  const memory = React.useContext(CourseMemory);\n  const isPhraseSaved = (id: string) => memory ? memory.savedIds.has('sf2:' + lesson.lessonNumber + ':' + id) : storeIsPhraseSaved(id);"),
     ("useState<boolean>(initialSession.active)", "useActivityValue('sf2-' + lesson.lessonNumber + '-session-active', initialSession.active, (v: unknown) => typeof v === 'boolean')"),
     ("useState<string[]>(\n    initialSession.phraseIds\n  )", "useActivityValue('sf2-' + lesson.lessonNumber + '-session-ids', initialSession.phraseIds, (v: unknown) => Array.isArray(v) && v.every(id => phraseById.has(id)))"),
     ("useState<number>(\n    initialSession.startIndex\n  )", "useActivityValue('sf2-' + lesson.lessonNumber + '-session-index', initialSession.startIndex, (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 500)"),
