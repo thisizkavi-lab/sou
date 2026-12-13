@@ -162,6 +162,7 @@ export function parseCourseRoute(hash, last = null) {
     (route.page === 'foundation' && levelZero.lessonIds.includes(route.id))
   if (hash === '' || hash === '#' || hash === '#/') {
     const resume = last && parseRoute('#' + last)
+    if (resume?.page === 'lesson') return {path:'/courses?social',page:'courses'}
     if (resume && isLesson(resume)) return resume
   }
   const route = parseRoute(hash)

@@ -36,9 +36,9 @@ export const learningStages = [
     support: '場面を学び、声にして、自分の言葉で試す。',
     topics: ['Everyday conversations', 'Study · shadowing · scenarios'],
     lessonIds: [],
-    count: '97 chapters',
+    count: '145 chapters',
     overview: '/courses?social',
-    start: '/lesson/01/study',
+    start: '/social/1/study',
     action: 'Explore conversations',
   },
 ]

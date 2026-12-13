@@ -9,8 +9,8 @@ import './english-shell.css'
 import { getLearningStage, learningStages, levelZero } from './pathway'
 import { isStaleAssetFailure, shouldRefreshStaleAssets } from './routeRecovery.js'
 
-const SocialV2 = lazy(() => import('./social-fluency/SocialFluencyLesson'))
-const SocialDirectory = lazy(() => import('./SouSocialDirectory'))
+import SocialV2 from './social-fluency/SocialFluencyLesson'
+import SocialDirectory from './SouSocialDirectory'
 const SocialCourse = lazy(() => import('./Library').then(module => ({ default: module.SocialCourse })))
 const LevelZeroCourse = lazy(() => import('./Library').then(module => ({ default: module.LevelZeroCourse })))
 const Saved = lazy(() => import('./Library').then(module => ({ default: module.Saved })))
