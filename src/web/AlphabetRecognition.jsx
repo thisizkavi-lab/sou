@@ -115,10 +115,10 @@ export default function AlphabetRecognition() {
     'Find the matching capital letter.': 'Which capital letter matches this lowercase letter?',
     'Letters worth another look': 'Letters worth another look:',
   }[key] ?? key))
-  const [round, setRound] = useActivityValue('alphabet-v2-round', 0, value => Number.isSafeInteger(value) && value >= 0)
-  const [index, setIndex] = useActivityValue('alphabet-v2-index', 0, value => Number.isInteger(value) && value >= 0 && value <= 10)
+  const [round, setRound] = useActivityValue('alphabet-round', 0, value => Number.isSafeInteger(value) && value >= 0)
+  const [index, setIndex] = useActivityValue('alphabet-index', 0, value => Number.isInteger(value) && value >= 0 && value <= 10)
   const [review, setReview] = useActivityValue('alphabet-v2-review', null, value => value === null || (Array.isArray(value) && value.length > 0 && value.length <= 10 && value.every(card => card && /^[A-Z]$/.test(card.letter) && ['audio','visual'].includes(card.media) && Array.isArray(card.choices) && card.choices.length === 3 && card.choices.includes(card.answer))))
-  const [responses, setResponses] = useActivityValue('alphabet-v2-answers', {}, value => value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(answer => typeof answer === 'string' && /^[A-Za-z]$/.test(answer)))
+  const [responses, setResponses] = useActivityValue('alphabet-answers', {}, value => value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(answer => typeof answer === 'string' && /^[A-Za-z]$/.test(answer)))
   const [heard, setHeard] = useState(false)
   const { play, playing, prepare, stop, error } = useLetterAudio()
   const promptRef = useRef(null)
