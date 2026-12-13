@@ -115,6 +115,7 @@ export function SocialCourse({ learning }) {
   return (
     <div className="aw-page aw-library-page rl-vertical-page">
       <header className="aw-heading"><h1>{t('Social Fluency')}</h1></header>
+      <p className="rl-intro"><a href="#/courses?social">{t('Social Fluency')} · {t('New lessons')}</a></p>
       <SocialChapters learning={learning} />
     </div>
   )
@@ -280,7 +281,11 @@ export function Saved({ learning, save }) {
                 </div>
                 {language === 'ja' && item.ja && <p lang="ja">{item.ja}</p>}
                 <div className="aw-actions">
-                  {item.topic ? (
+                  {item.socialChapter ? (
+                    <Button href={'/social/' + item.socialChapter + '/' + (item.socialView || 'practice') + '?line=' + item.id.split(':').slice(2).join(':')} variant="outline">
+                      {t('Chapter {id}', { id: item.socialChapter })}
+                    </Button>
+                  ) : item.topic ? (
                     <Button href={`/lesson/98/study/${item.topic}`} variant="outline">
                       {t('Vocabulary lesson')} {Number(item.topic)}
                     </Button>

@@ -191,6 +191,8 @@ jobs:
 
       - name: Install verified Artico American pronunciation recordings
         run: python3 scripts/sync-foundation-audio.py
+      - name: Import pinned Artico Social Fluency source and media
+        run: python3 scripts/sync-social-upstream.py
       - name: Test course and learning progress
         run: pnpm test
 

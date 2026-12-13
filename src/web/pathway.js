@@ -48,7 +48,7 @@ export const levelZero = learningStages.find(stage => stage.id === 'foundation')
 
 export function getLearningStage(path) {
   if (/^\/application\//.test(path ?? '')) return applicationStage
-  if (/^\/lesson\//.test(path ?? '')) return learningStages[2]
+  if (/^\/(?:lesson|social)\//.test(path ?? '')) return learningStages[2]
   const id = path?.match(/^\/foundation\/([^/?]+)/)?.[1]
   return learningStages.find((stage) => stage.lessonIds.includes(id === 'lr' ? 'tongue-intro' : id))
 }

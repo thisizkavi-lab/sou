@@ -20,13 +20,19 @@ export const emptyLearning = {
   soundSpeed: 0.75,
 }
 const chapterNumber = /^(?:0[1-9]|[1-8]\d|9[0-7])$/
+const socialNumber = /^(?:[1-9]|[1-9]\d|1[0-3]\d|14[0-5])$/
+const socialView = /^\/social\/(?:[1-9]|[1-9]\d|1[0-3]\d|14[0-5])\/(?:study|practice)(?:\?line=[A-Za-z0-9_.:-]{1,160})?$/
 const vocabularyTopic = /^(?:0[1-9]|[1-6]\d|7[0-8])$/
 const vocabularyView = /^\/lesson\/98\/study(?:\/(?:0[1-9]|[1-6]\d|7[0-8]))?$/
-const activityKey = /^(?:vocab-(?:[1-9]|[1-6]\d|7[0-8])-(?:group|mode|revealed)|quiz-\d{2}-(?:en|ja)|alphabet-(?:round|index|answers|v2-(?:round|index|answers|review))|handwriting-(?:letter|form)|tongue-(?:index|chunk|delivery|extra)|ipa-(?:study|practice)|orientation-step|plan-(?:draft|outlook)|humor-(?:view|answer|branch|reply))$/
+const activityKey = /^(?:vocab-(?:[1-9]|[1-6]\d|7[0-8])-(?:group|mode|revealed)|quiz-\d{2}-(?:en|ja)|alphabet-(?:round|index|answers|v2-(?:round|index|answers|review))|handwriting-(?:letter|form)|sf2-(?:[1-9]|[1-9]\d|1[0-3]\d|14[0-5])-(?:session-active|session-ids|session-index|quiz-index|quiz-answers|quiz-finished)|tongue-(?:index|chunk|delivery|extra)|ipa-(?:study|practice)|orientation-step|plan-(?:draft|outlook)|humor-(?:view|answer|branch|reply))$/
 
 export function learningItem(id, item) {
   if (typeof item?.en !== 'string' || !item.en.trim() || item.en.length >= 5000) return null
   const details = { id, en: item.en, ja: typeof item.ja === 'string' ? item.ja.slice(0, 2000) : '' }
+  if (typeof item.socialChapter === 'string' && socialNumber.test(item.socialChapter) &&
+      id.startsWith('sf2:' + item.socialChapter + ':') && /^[A-Za-z0-9_.:-]{1,160}$/.test(id.split(':').slice(2).join(':'))) {
+    return { ...details, socialChapter: item.socialChapter, socialView: item.socialView === 'study' ? 'study' : 'practice' }
+  }
   if (typeof item.topic === 'string' && vocabularyTopic.test(item.topic) && id === textBookmarkId('vocab', item.topic, item.en))
     return { ...details, topic: item.topic }
   if (typeof item.chapter === 'string' && chapterNumber.test(item.chapter) &&
@@ -41,7 +47,7 @@ export function textBookmarkId(kind, number, text) {
 const validView =
   /^(?:\/lesson\/(?:0[1-9]|[1-8]\d|9[0-7])\/(?:study|practice|reader|words|phrases)(?:\/(?:first|friend))?(?:\?(?:phrase=phrase-(?:friend|coworker)|line=ch(?:0[1-9]|[1-8]\d|9[0-7])-(?:line|v|b|p)\d+))?|\/foundation\/(?:orientation|how-it-works|letters|hear|write|sounds|tongue-intro|lr)(?:\/(?:study|practice|chunks|whole))?|\/application\/storytelling\/(?:0[1-9]|1\d|2[0-8])\/(?:study|practice)|\/application\/smalltalk\/(?:0[1-9]|1[0-2])\/(?:study|practice)|\/application\/reading\/(?:home|short|stories|everyday|media|ideas|literature|saved)\/(?:study|practice)(?:\?text=[a-z0-9-]{1,70})?|\/application\/ideas\/(?:home|0[1-8])\/(?:study|practice)(?:\?task=0[1-8]-[a-z])?|\/application\/presentations\/(?:0[1-9]|1[0-8])\/(?:study|practice)|\/application\/presentations\/(?:blueprint|cases|guide)|\/application\/other-half(?:\/(?:0[1-9]|1[0-3]|introduction))?)$/
 function isTrackedView(path) {
-  if (validView.test(path) || vocabularyView.test(path)) return true
+  if (validView.test(path) || vocabularyView.test(path) || socialView.test(path)) return true
   if (typeof path !== 'string' || !path.startsWith('/application/') || path.length > 600) return false
   const route = parseRoute('#' + path)
   return route.page === 'application' && route.path === path
@@ -152,14 +158,14 @@ export function shouldShowLanding(hash) {
 }
 
 export function parseCourseRoute(hash, last = null) {
-  const isLesson = (route) => ['lesson', 'vocabulary'].includes(route.page) ||
+  const isLesson = (route) => ['lesson', 'vocabulary', 'social-v2'].includes(route.page) ||
     (route.page === 'foundation' && levelZero.lessonIds.includes(route.id))
   if (hash === '' || hash === '#' || hash === '#/') {
     const resume = last && parseRoute('#' + last)
     if (resume && isLesson(resume)) return resume
   }
   const route = parseRoute(hash)
-  return route.path === '/courses?social' || route.page === 'saved' || isLesson(route)
+  return ['/courses?social','/courses?social&legacy=1'].includes(route.path) || route.page === 'saved' || isLesson(route)
     ? route
     : parseRoute('#' + levelZero.overview)
 }
@@ -175,6 +181,11 @@ export function parseRoute(hash) {
   if (path === '/courses?orientation') return { path: '/home', page: 'home' }
   const segments = path.split('?')[0].split('/').filter(Boolean)
   const [page, id, view, scene] = segments
+  if (page === 'social' && socialNumber.test(id ?? '') && ['study','practice'].includes(view) && segments.length === 3) {
+    const raw = new URLSearchParams(path.split('?')[1] ?? '').get('line')
+    const line = /^[A-Za-z0-9_.:-]{1,160}$/.test(raw ?? '') ? raw : null
+    return { path: '/social/' + id + '/' + view + (line ? '?line=' + line : ''), page: 'social-v2', id, view, ...(line ? { line } : {}) }
+  }
   // Legacy L/R links open the unified lesson, preserving the R/L practice focus.
   if (page === 'foundation' && id === 'lr') {
     const targetView = view === 'study' ? 'study' : 'practice'

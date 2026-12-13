@@ -30,3 +30,11 @@ public/vocabulary-symbols/openmoji/
 public/vocabulary-symbols/original/
 public/vocabulary-ai/ch03/
 reports/vocabulary-illustration-library-build.json
+
+# Pinned Artico social course, materialized by sync:social
+.cache/sou-social-upstream/
+src/web/social-fluency/
+src/web/recordedCourseAudio.ts
+public/social-fluency/
+public/models/studio/
+public/audio/artico-course/
