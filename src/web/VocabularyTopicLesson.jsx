@@ -329,7 +329,7 @@ export default function VocabularyTopicLesson({ topic, japanese }) {
             ? [entry, ['eyelid'], ['pupil'], ['iris']] : [entry]) }
       : group), [lesson, topic.sourceLesson])
   const activeGroups = groups.map((group,index)=>({...group,index}))
-    .filter(group=>organizeVocabularyGroup(group.items,topic.sourceLesson).fresh.length>0)
+    .filter(group=>group.items.length>0)
   const counts = useMemo(() => groups.reduce((acc,group) => {
     const result=organizeVocabularyGroup(group.items,topic.sourceLesson)
     acc.fresh += result.fresh.length
@@ -337,7 +337,7 @@ export default function VocabularyTopicLesson({ topic, japanese }) {
     return acc
   }, {fresh:0,revisited:0}), [groups,topic.sourceLesson])
   const shownGroups = groupIndex === -1 ? activeGroups : activeGroups.filter(group=>group.index===groupIndex)
-  const canRecall = (term) => Boolean(vocabularyJapanese(term, topic.sourceLesson) || vocabularyVisual(term, topic.sourceLesson))
+  // Words without a picture or translation remain visible in practice.
 
 
   function chooseGroup(index) {
@@ -400,7 +400,8 @@ export default function VocabularyTopicLesson({ topic, japanese }) {
       <div className="vlt-groups">
         {shownGroups.map(group => {
           const {fresh,revisited} = organizeVocabularyGroup(group.items, topic.sourceLesson)
-          const cards = mode === 'study' ? fresh : fresh.filter(([term]) => canRecall(term))
+          const allCards = [...fresh, ...revisited.map(({term}) => group.items.find(entry => entry[0] === term) || [term])]
+          const cards = allCards
           const bodyNote = topic.sourceLesson === 14 && mode === 'study' ? ([
             japanese ? 'head（頭）の前側が face（顔）です。額、目、鼻、口は顔の部位です。' : 'Your face is the front of your head. Your forehead, eyes, nose, and mouth are parts of your face.',
             japanese ? '腕は手首から手につながります。指と親指は手の一部です。' : 'Your arm connects to your hand at the wrist. Fingers and the thumb are parts of your hand.',

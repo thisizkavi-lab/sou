@@ -158,17 +158,23 @@ export function shouldShowLanding(hash) {
 }
 
 export function parseCourseRoute(hash, last = null) {
-  const isLesson = (route) => ['lesson', 'vocabulary', 'social-v2'].includes(route.page) ||
+  const isLesson = route => ['vocabulary','social-v2'].includes(route.page) ||
     (route.page === 'foundation' && levelZero.lessonIds.includes(route.id))
+  const directory = {path:'/courses?social',page:'courses'}
   if (hash === '' || hash === '#' || hash === '#/') {
     const resume = last && parseRoute('#' + last)
-    if (resume?.page === 'lesson') return {path:'/courses?social',page:'courses'}
+    if (resume?.page === 'lesson') return directory
     if (resume && isLesson(resume)) return resume
   }
   const route = parseRoute(hash)
-  return ['/courses?social','/courses?social&legacy=1'].includes(route.path) || route.page === 'saved' || isLesson(route)
-    ? route
-    : parseRoute('#' + levelZero.overview)
+  if (route.page === 'lesson') {
+    // Old chapter 01 is the same introductory topic; other old chapter numbers
+    // are not equivalent to new ones. Never silently attach old progress.
+    if (route.id === '01') return parseRoute('#/social/1/' + (route.view === 'practice' ? 'practice' : 'study'))
+    return directory
+  }
+  if (route.path.startsWith('/courses?social')) return directory
+  return route.page === 'saved' || isLesson(route) ? route : parseRoute('#' + levelZero.overview)
 }
 
 export function parseRoute(hash) {

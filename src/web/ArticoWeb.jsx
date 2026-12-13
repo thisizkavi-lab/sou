@@ -11,21 +11,16 @@ import { isStaleAssetFailure, shouldRefreshStaleAssets } from './routeRecovery.j
 
 import SocialV2 from './social-fluency/SocialFluencyLesson'
 import SocialDirectory from './SouSocialDirectory'
-const SocialCourse = lazy(() => import('./Library').then(module => ({ default: module.SocialCourse })))
 const LevelZeroCourse = lazy(() => import('./Library').then(module => ({ default: module.LevelZeroCourse })))
 const Saved = lazy(() => import('./Library').then(module => ({ default: module.Saved })))
 const Foundation = lazy(() => import('./Foundation'))
 const Vocabulary = lazy(() => import('./Vocabulary'))
-const ChapterLesson = lazy(() => import('./ChapterLesson'))
-const HumorLesson = lazy(() => import('./HumorLesson'))
-const GreetingsLesson = lazy(() => import('./GreetingsLesson'))
-const IntroductionsLesson = lazy(() => import('./IntroductionsLesson'))
 const destinations = [
   { id: 'foundation', path: levelZero.overview, label: 'Level Zero', icon: 'audio' },
   { id: 'social', path: learningStages[2].overview, label: 'Social Fluency', icon: 'book' },
   { id: 'saved', path: '/saved', label: 'Saved', icon: 'check' },
 ]
-const learningPages = ['lesson', 'foundation', 'vocabulary', 'social-v2']
+const learningPages = ['foundation', 'vocabulary', 'social-v2']
 
 function readLearning() {
   try {
@@ -234,41 +229,15 @@ export default function ArticoWeb() {
   const activeNav = onLevelZero ? 'foundation' : getLearningStage(route.path)?.id ?? (['courses', 'vocabulary'].includes(route.page) ? 'social' : route.page)
   let screen
   if (onLevelZero) screen = <LevelZeroCourse learning={learning} />
-  else if (route.page === 'courses') screen = route.path.includes('legacy=1') ? <SocialCourse learning={learning} /> : <SocialDirectory learning={learning} />
+  else if (route.page === 'courses') screen = <SocialDirectory learning={learning} />
   else if (route.page === 'social-v2') screen = <SocialV2 key={route.path} route={route}
     save={item => save({ ...item, id: 'sf2:' + Number(item.chapter) + ':' + item.id, socialChapter: String(Number(item.chapter)), socialView: 'practice' })} />
   else if (route.page === 'saved') screen = <Saved learning={learning} save={save} />
   else if (route.page === 'vocabulary') screen = <Vocabulary route={route} />
   else if (route.page === 'foundation')
     screen = <Foundation key={route.path} route={route} learning={learning} update={update} />
-  else if (route.page === 'lesson') {
-    const Lesson =
-      route.id === '01'
-        ? GreetingsLesson
-        : route.id === '02'
-          ? IntroductionsLesson
-          : route.id === '34'
-            ? HumorLesson
-            : ChapterLesson
-    screen = (
-      <Suspense
-        fallback={
-          <div className="aw-page" role="status"> {t("Loading the chapter…")} </div>
-        }
-      >
-        <Lesson
-          key={route.path}
-          route={route}
-          learning={learning}
-          update={update}
-          save={save}
-          notify={notify}
-        />
-      </Suspense>
-    )
-  }
   return (
-    <CourseMemory.Provider value={{ learning, update, savedIds, save, chapter: route.page === 'lesson' ? route.id : null }}>
+    <CourseMemory.Provider value={{ learning, update, savedIds, save, chapter: null }}>
     <div className="aw-app is-english-pilot" data-language={language}>
       <a
         className="aw-skip"

@@ -3,6 +3,7 @@ import { chapterById, foundationSteps } from './content'
 import { parseRoute } from './learning'
 import { getLessonNavigation, levelZero } from './pathway'
 import Glyph from './Glyph'
+import { findSocialLessonMeta, resolveLocalized } from './social-fluency/catalog'
 import './lesson-navigation.css'
 
 export default function LessonFooter({ route, practice, practicePath }) {
@@ -13,6 +14,10 @@ export default function LessonFooter({ route, practice, practicePath }) {
   function destinationTitle(path) {
     if (path === levelZero.overview) return t(levelZero.title)
     const destination = parseRoute(`#${path}`)
+    if (destination.page === 'social-v2') {
+      const chapter = findSocialLessonMeta(destination.id)
+      return chapter ? `${t('Chapter {id}', {id:chapter.id})} · ${resolveLocalized(chapter.localizedTitle, language) || chapter.title}` : t('Social Fluency')
+    }
     if (destination.page === 'lesson') {
       const chapter = chapterById[destination.id]
       return `${t('Chapter {id}', { id: chapter.id })} · ${language === 'ja' ? chapter.ja : chapter.title}`

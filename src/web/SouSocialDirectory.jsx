@@ -26,7 +26,6 @@ export default function SouSocialDirectory({ learning }) {
     {compact&&<div className="rl-social-find">{searchBox}<a className="rl-phone-vocabulary" href="#/lesson/98/study"><CurriculumIcon name="book" size={16}/>{language==='ja'?'語彙':'Vocabulary'}</a></div>}
     {q?<div className="rl-chapter-results">{socialUnits.map(u=>({u,lessons:u.subunits.flatMap(s=>s.lessons).filter(match)})).filter(x=>x.lessons.length).map(({u,lessons})=><section key={u.roman}><h2><span>{u.roman}</span> {title(u)}</h2>{rows(lessons)}</section>)}{!socialLessons.some(match)&&!vocabMatch&&<p>{t('No chapters match. Try a shorter search.')}</p>}</div>:<SocialMap compact={compact} socialLang={language} selectedUnit={unit} onUnitChange={setUnit} lessonRows={rows}/>}
     {vocabMatch&&<div className="rl-course-extras"><a className="rl-vertical-lesson" href="#/lesson/98/study"><span className="rl-vertical-lesson-number">146</span><CurriculumIcon name="book" size={19}/><span className="rl-vertical-lesson-title">{language==='ja'?'語彙 · 78テーマ':'Vocabulary · 78 topics'}</span><span className="rl-vertical-arrow"/></a></div>}
-    <p><a href="#/courses?social&legacy=1">{language==='ja'?'以前のレッスン・学習履歴':'Previous course and learning history'}</a></p>
     </div>
   </div>
 }

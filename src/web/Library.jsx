@@ -290,14 +290,7 @@ export function Saved({ learning, save }) {
                       {t('Vocabulary lesson')} {Number(item.topic)}
                     </Button>
                   ) : (item.chapter || introductionAliases[item.id]) && (
-                    <Button
-                      href={item.id.startsWith('study-')
-                        ? `/lesson/${item.chapter}/study`
-                        : `/lesson/${chapter}/practice?line=${introductionAliases[item.id] ?? item.id}`}
-                      variant="outline"
-                    >
-                      {t('Chapter {id}', { id: chapter })}
-                    </Button>
+                    <Button href="/courses?social" variant="outline">{t('Explore lessons')}</Button>
                   )}
                   <Button variant="quiet" onClick={() => save(item.id)}> {t("Remove")} </Button>
                 </div>
