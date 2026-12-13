@@ -124,6 +124,22 @@ edit("components/practice/ScenarioCheckQuiz.tsx", [
     ("useState(false);", "useActivityValue('sf2-' + lessonNumber + '-quiz-finished', false, (v: unknown) => typeof v === 'boolean');"),
     ("  useEffect(() => {\n    setCurrentIndex(0);\n    setAnswersByIdx({});\n    setFinished(false);\n  }, [lessonNumber, questions]);", ""),
 ])
+# Sou presents the authored scene above actual text messages, not as spoken dialogue.
+edit("components/study/PhrasesInActionPlayer.tsx", [
+    ("if (textMessage || !scene || typeof window.WebGL2RenderingContext === 'undefined') return;", "if (!scene || typeof window.WebGL2RenderingContext === 'undefined') return;"),
+    ("{!textMessage && mount3DStage && (", "{mount3DStage && ("),
+    ("isSpeechActive={isSpeechActive}", "isSpeechActive={!textMessage && isSpeechActive}"),
+    ("turnProgress={isSpeechActive ? liveTurnFrac : null}", "turnProgress={!textMessage && isSpeechActive ? liveTurnFrac : null}"),
+])
+edit("components/study/stage3d/sceneMedium.ts", [
+    ("(id?:string): 'phone'|'video'|undefined => id && PHONE_SCENES.has(id)", "(id?:string): 'text'|'phone'|'video'|undefined => id && TEXT_MESSAGE_SCENES.has(id) ? 'text' : id && PHONE_SCENES.has(id)"),
+])
+edit("components/study/stage3d/environments3d.ts", [
+    ("remoteMedium?: 'phone'|'video';", "remoteMedium?: 'text'|'phone'|'video';"),
+])
+message_css = SOCIAL / 'components/study/phrases-in-action-player.css'
+message_css.write_text(message_css.read_text(encoding='utf-8') + "\n/* Text conversations keep the written thread and use their authored split-room\n   scene for context. The visual occupies no layout space until it is ready;\n   audio and message controls remain usable on devices without WebGL. */\n.pia-scene-world.is-text-message .pia-stage3d-mount {\n  position: absolute;\n  inset: 0 0 auto;\n  width: 100%;\n  height: clamp(350px, 42vw, 452px);\n}\n.pia-scene-world.is-text-message .pia-stage3d-mount.is-ready {\n  position: relative;\n  inset: auto;\n}\n@media (max-width: 680px) {\n  .pia-scene-world.is-text-message .pia-stage3d-mount {\n    height: 330px;\n  }\n}\n", encoding='utf-8')
+
 # Only rewritten Social Fluency links; the old lesson URLs and vocabulary retain their meaning.
 for path in SOCIAL.rglob("*"):
     if path.suffix not in (".ts", ".tsx", ".js", ".jsx"):
