@@ -285,52 +285,25 @@ test('vocabulary pronunciation reads alternatives, never visual punctuation or e
   assert.equal(vocabularySpokenText('1/2'), 'one half')
   assert.equal(vocabularySpokenText('Hello!'), 'Hello!')
 })
-test('lesson playback prefers reviewed audio and uses Kokoro for unrecorded study and practice phrases', () => {
+test('lesson playback prefers reviewed audio and uses device speech for archived unrecorded study and practice phrases', () => {
   const socialAudio = readFileSync(new URL('./components.jsx', import.meta.url), 'utf8')
   const lesson = readFileSync(new URL('./LessonExperience.jsx', import.meta.url), 'utf8')
   const greetings = readFileSync(new URL('./GreetingsReferenceStudy.jsx', import.meta.url), 'utf8')
   assert.ok(socialAudio.includes('approvedAudio[id]'))
   assert.ok(socialAudio.includes('speakKokoroSpeech(text'))
-  assert.ok(socialAudio.includes('preferKokoro: true'))
+  assert.ok(!socialAudio.includes('preferKokoro: true'))
   assert.match(lesson, /audioProps\.onPlay\(item\.id, true, item\.en[,)]/)
   assert.ok(greetings.includes("recorded?.id ?? 'greetings:' + spoken, false, spoken"))
 })
 
-test('tea remains a vocabulary word and Kokoro is the default playback', () => {
+test('vocabulary uses reviewed recordings and no downloadable model', () => {
   assert.equal(vocabularySpokenText('Tea'), 'Tea')
   assert.equal(vocabularySpokenText('tea'), 'tea')
   const button = readFileSync(new URL('./KokoroSpeakButton.jsx', import.meta.url), 'utf8')
-  assert.match(button, /preferKokoro: !useDeviceVoice/)
-  assert.doesNotMatch(button, /vocabularyPrefersDeviceVoice/)
-})
-
-test('Kokoro uses GPU first, CPU fallback, and never downloads on lesson entry', () => {
-  const source = readFileSync(new URL('./kokoroSpeech.js', import.meta.url), 'utf8')
-  const topicView = readFileSync(new URL('./VocabularyTopicLesson.jsx', import.meta.url), 'utf8')
-  const app = readFileSync(new URL('./ArticoWeb.jsx', import.meta.url), 'utf8')
-  assert.match(source, /device: 'webgpu', dtype: 'fp32'/)
-  assert.match(source, /device: 'wasm', dtype: 'q8'/)
-  assert.match(source, /preferKokoro = false/)
-  assert.match(source, /if \(!blob && !preferKokoro && hasDeviceVoice\(\)\)/)
-  assert.doesNotMatch(source, /tuneKokoroAfterUserAudio/)
-  assert.doesNotMatch(topicView, /warmKokoroSpeech|prefetchKokoroSpeech/)
-  assert.match(app, /const Vocabulary = lazy\(/)
-  assert.match(app, /const Foundation = lazy\(/)
-  assert.doesNotMatch(app, /import\('.\/(?:Home|Progress)'\)/)
-})
-
-test('Kokoro is the default; system voice is opt-in for Vocabulary only', () => {
   const view = readFileSync(new URL('./Vocabulary.jsx', import.meta.url), 'utf8')
-  const button = readFileSync(new URL('./KokoroSpeakButton.jsx', import.meta.url), 'utf8')
-  const pref = readFileSync(new URL('./vocabularyVoiceMode.js', import.meta.url), 'utf8')
-  assert.match(view, /<VoiceSettings japanese=\{japanese\}/)
-  assert.match(view, /<option value="kokoro">/)
-  assert.match(view, /<option value="device">/)
-  assert.match(pref, /=== 'device' \? 'device' : 'kokoro'/)
-  assert.match(button, /readVocabularyVoiceMode\(\) === 'device'/)
-  assert.match(button, /preferKokoro: !useDeviceVoice/)
-  assert.doesNotMatch(button, /forceModel: useOfflineVoice/)
-  assert.match(button, /Test speaker/)
+  assert.match(button, /recordedClip\(group, key\)/)
+  assert.match(view, /VocabularyAudioScope/)
+  assert.doesNotMatch(view, /VoiceSettings|value="kokoro"/)
 })
 
 test('Vocabulary topics and group headings have pronunciation controls', () => {

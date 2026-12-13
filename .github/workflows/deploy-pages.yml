@@ -223,6 +223,12 @@ jobs:
       - name: Build site
         run: pnpm run build
 
+      - name: Browser smoke test of production bundle
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          python3 scripts/smoke-sou-pages.py
+
       - name: Verify Chapter 05 phrase illustrations are four distinct transparent PNGs
         run: |
           python3 - <<'PY'

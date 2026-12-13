@@ -44,7 +44,7 @@ test('returning learners keep vocabulary scroll, exercise progress, and old and 
     },
   }, path)
   const restored = loadLearning({ getItem: key => key === STORAGE_KEY ? JSON.stringify(state) : '1' })
-  assert.equal(parseCourseRoute('', restored.last).path, path)
+  assert.equal(parseCourseRoute('', restored.last).path, path.startsWith('/lesson/') && !path.startsWith('/lesson/98/') ? '/courses?social' : path)
   assert.equal(parseCourseRoute('#/lesson/01/study', restored.last).path, '/lesson/01/study')
   assert.equal(visit(restored, '/saved').last, path)
   assert.deepEqual(restored.positions, state.positions)
@@ -240,7 +240,7 @@ test('the learning path crosses stage boundaries without skipping a foundation o
   assert.equal(getFoundationNavigation('orientation').previous, '/home')
   assert.equal(getFoundationNavigation('how-it-works').next, '/foundation/letters/study')
   assert.equal(getFoundationNavigation('letters').previous, '/foundation/how-it-works/study')
-  assert.equal(getFoundationNavigation('tongue-intro').next, '/lesson/01/study')
+  assert.equal(getFoundationNavigation('tongue-intro').next, '/social/1/study')
   steps.slice(0, -1).forEach((id, index) => {
     const next = getFoundationNavigation(id).next
     assert.equal(parseRoute(`#${next}`).id, steps[index + 1])

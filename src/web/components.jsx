@@ -209,7 +209,7 @@ export function Turn({ turn, index, compact = false, onSelect, selected, onListe
   )
 }
 
-// Prefer a reviewed recording when present; lesson phrases can use Kokoro.
+// Prefer a reviewed recording when present; archived phrases can use the device voice.
 export const approvedAudio = {}
 
 export function useAudio(notify) {
@@ -268,7 +268,6 @@ export function useAudio(notify) {
       if (!source) {
         await speakKokoroSpeech(text, {
           rate: request.speed,
-          preferKokoro: true,
           onLoading: () => {
             if (current.current === request) setPhase('loading')
           },
