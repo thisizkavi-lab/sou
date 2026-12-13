@@ -9,7 +9,8 @@ import './english-shell.css'
 import { getLearningStage, learningStages, levelZero } from './pathway'
 import { isStaleAssetFailure, shouldRefreshStaleAssets } from './routeRecovery.js'
 
-import SocialV2 from './social-fluency/SocialFluencyLesson'
+import { loadSocialLesson, warmSocialLesson } from './souPreload'
+const SocialV2 = lazy(loadSocialLesson)
 import SocialDirectory from './SouSocialDirectory'
 const LevelZeroCourse = lazy(() => import('./Library').then(module => ({ default: module.LevelZeroCourse })))
 const Saved = lazy(() => import('./Library').then(module => ({ default: module.Saved })))
@@ -124,6 +125,11 @@ export default function ArticoWeb() {
     viewport?.scrollTo({ top: viewport.scrollTop, behavior: 'instant' })
   })
   const onLevelZero = route.path === levelZero.overview
+  useEffect(() => {
+    if (route.path !== '/courses?social' && !(route.page === 'foundation' && route.id === 'tongue-intro')) return
+    const timer = setTimeout(() => warmSocialLesson(1), 250)
+    return () => clearTimeout(timer)
+  }, [route.path])
   const notify = (message) => setToast(message)
   const save = (item) =>
     update((previous) => {

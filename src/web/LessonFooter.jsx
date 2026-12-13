@@ -3,6 +3,7 @@ import { chapterById, foundationSteps } from './content'
 import { parseRoute } from './learning'
 import { getLessonNavigation, levelZero } from './pathway'
 import Glyph from './Glyph'
+import { warmSocialLesson } from './souPreload'
 import { findSocialLessonMeta, resolveLocalized } from './social-fluency/catalog'
 import './lesson-navigation.css'
 
@@ -54,6 +55,8 @@ export default function LessonFooter({ route, practice, practicePath }) {
             : 'Next'
           return (
             <a key={direction} href={`#${path}`} rel={back ? 'prev' : 'next'}
+              onPointerEnter={() => { if (path === '/social/1/study') warmSocialLesson(1) }}
+              onFocus={() => { if (path === '/social/1/study') warmSocialLesson(1) }}
               aria-label={t(back ? 'Previous: {title}' : 'Next: {title}', { title })}>
               {back && <Glyph name="back" size={18} />}
               <span><span>{t(label)}</span><strong>{title}</strong></span>

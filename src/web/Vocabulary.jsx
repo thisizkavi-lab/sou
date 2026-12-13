@@ -52,7 +52,7 @@ function VocabularyIndex({ japanese }) {
         <span aria-hidden="true">←</span> {japanese ? '日常会話の章一覧へ' : 'Back to chapter list'}
       </a>
       <header className="vl-heading">
-        <p className="vl-eyebrow">CHAPTER 98 · VOCABULARY</p>
+        <p className="vl-eyebrow">CHAPTER 146 · VOCABULARY</p>
         <h1>{japanese ? '語彙のレッスン' : 'Vocabulary lessons'}</h1>
         <p>{japanese
           ? '学びたいトピックを選びましょう。78のトピックから、学びたいレッスンを選びましょう。'

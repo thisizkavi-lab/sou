@@ -3,6 +3,7 @@ import { useLanguage } from './Language'
 import { socialUnits, socialLessons, resolveLocalized } from './social-fluency/catalog'
 import { chapterLabels, navigationLabel } from './social-fluency/navigationLabels'
 import SocialMap from './social-fluency/SocialMap'
+import { warmSocialLesson } from './souPreload'
 import CurriculumIcon from './CurriculumIcon'
 import './library-readable.css'
 const queryWidth='(max-width: 600px)'
@@ -18,7 +19,7 @@ export default function SouSocialDirectory({ learning }) {
   const number=q.match(/^(?:chapter\s*|lesson\s*|第\s*)?(\d{1,3})(?:\s*[章課])?$/)
   const match=x=>!q||(number?x.lessonNumber===Number(number[1]):[x.title,x.ja,x.unitTitle,x.subunitTitle,...Object.values(x.localizedTitle??{}),...(chapterLabels[x.lessonNumber]??[])].join(' ').toLowerCase().includes(q))
   const vocabMatch=!q||'vocabulary 語彙'.includes(q)||q==='146'
-  const rows=lessons=>lessons.map(x=><a className={'rl-vertical-lesson'+(x.lessonNumber===current?' is-current':'')} href={'#/social/'+x.lessonNumber+'/study'} key={x.id} title={title(x)} aria-current={x.lessonNumber===current?'location':undefined}><span className="rl-vertical-lesson-number">{x.id}</span><span className="rl-vertical-lesson-title">{compact?navigationLabel(chapterLabels[x.lessonNumber],language,title(x)):title(x)}</span><span className="rl-vertical-arrow" aria-hidden="true"/></a>)
+  const rows=lessons=>lessons.map(x=><a className={'rl-vertical-lesson'+(x.lessonNumber===current?' is-current':'')} href={'#/social/'+x.lessonNumber+'/study'} key={x.id} onPointerEnter={()=>warmSocialLesson(x.lessonNumber)} onFocus={()=>warmSocialLesson(x.lessonNumber)} title={title(x)} aria-current={x.lessonNumber===current?'location':undefined}><span className="rl-vertical-lesson-number">{x.id}</span><span className="rl-vertical-lesson-title">{compact?navigationLabel(chapterLabels[x.lessonNumber],language,title(x)):title(x)}</span><span className="rl-vertical-arrow" aria-hidden="true"/></a>)
   const searchBox=<label className="rl-vertical-search"><CurriculumIcon name="search" size={18}/><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={t('Find a chapter')} aria-label={t('Find a chapter')}/></label>
   return <div className={'aw-page aw-library-page rl-vertical-page'+(compact?' rl-compact-map':'')}>
     <div className="rl-map-header"><header className="aw-heading"><h1>{t('Social Fluency')}</h1></header>{!compact&&searchBox}</div>
