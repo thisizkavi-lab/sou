@@ -154,7 +154,7 @@ test('Chapter 14 replaces all 47 emoji placeholders with relationship and life-s
       assert.equal(visibleText(html).includes('Your stepparent’s child from another relationship is your stepbrother or stepsister.'), false)
       assert.equal(visibleText(html).includes('生みの親を一人共有する兄弟姉妹です。'), false)
       assert.equal(visibleText(html).includes('継親の別の関係で生まれた子は、あなたの義理の兄弟姉妹です。'), false)
-      for (const [, path] of pictures) assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), `${language}: ${path}`)
+      for (const [, path] of pictures) assert.ok(existsSync(new URL(`../public${path.replace(/^\/sou\//,'/')}`, import.meta.url)), `${language}: ${path}`)
       assert.ok(html.includes('Listen to siblings') || html.includes('siblingsの発音を聞く'), 'word audio stays available')
     }
     const files = readdirSync(new URL('../public/assets/course/family-symbols/', import.meta.url))

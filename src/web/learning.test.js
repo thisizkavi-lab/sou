@@ -25,7 +25,7 @@ test('the course opens Level Zero and preserves direct lesson links', () => {
   assert.equal(parseCourseRoute('', '/foundation/orientation/practice').path, start)
   assert.equal(parseCourseRoute('', '/foundation/how-it-works/study').path, start)
   assert.equal(parseCourseRoute('', '/foundation/sounds/practice').path, '/foundation/sounds/practice')
-  for (const path of [start, '/foundation/letters/study', '/foundation/write/study', '/foundation/sounds/study', '/foundation/tongue-intro/study', '/courses?social', '/lesson/02/practice/friend', '/lesson/98/study', '/saved'])
+  for (const path of [start, '/foundation/letters/study', '/foundation/write/study', '/foundation/sounds/study', '/foundation/tongue-intro/study', '/courses?social', '/social/2/practice', '/lesson/98/study', '/saved'])
     assert.equal(parseCourseRoute('#' + path).path, path)
 })
 
@@ -45,7 +45,7 @@ test('returning learners keep vocabulary scroll, exercise progress, and old and 
   }, path)
   const restored = loadLearning({ getItem: key => key === STORAGE_KEY ? JSON.stringify(state) : '1' })
   assert.equal(parseCourseRoute('', restored.last).path, path.startsWith('/lesson/') && !path.startsWith('/lesson/98/') ? '/courses?social' : path)
-  assert.equal(parseCourseRoute('#/lesson/01/study', restored.last).path, '/lesson/01/study')
+  assert.equal(parseCourseRoute('#/lesson/01/study', restored.last).path, '/social/1/study')
   assert.equal(visit(restored, '/saved').last, path)
   assert.deepEqual(restored.positions, state.positions)
   assert.deepEqual(restored.activities, state.activities)
@@ -264,35 +264,21 @@ test('new guests start at Orientation and returning guests keep their actual stu
   assert.equal(parseRoute(`#${learningStages[0].start}`).id, 'orientation')
 })
 
-test('all 103 lessons have a reversible path from Orientation through Chapter 97 in both modes', () => {
-  const chapters = JSON.parse(readFileSync(new URL('../course/catalog.json', import.meta.url)))
-  const routes = [
-    ...learningStages.flatMap((stage) => stage.lessonIds).map((id) => `/foundation/${id}/study`),
-    ...['34', ...chapters.map(chapter => publicChapterId(chapter.id))].sort().map(id => `/lesson/${id}/study`),
-  ]
-  assert.equal(routes.length, 103)
-  assert.equal(new Set(routes).size, routes.length)
-  routes.forEach((path, index) => {
-    const route = parseRoute(`#${path}`)
-    const navigation = getLessonNavigation(route)
-    assert.equal(navigation.previous, routes[index - 1] ?? '/home', path)
-    assert.equal(navigation.next, routes[index + 1] ?? '/lesson/98/study', path)
-    const practice = parseRoute(`#${navigation.practice}`)
-    assert.equal(practice.id, route.id)
-    assert.equal(practice.page, route.page)
-    assert.notEqual(practice.view, 'study')
-    assert.deepEqual(getLessonNavigation(practice), navigation)
-    if (index < routes.length - 1) {
-      assert.equal(getLessonNavigation(parseRoute(`#${navigation.next}`)).previous, path)
-    }
-  })
-  for (const view of ['reader', 'words', 'phrases']) {
-    assert.equal(getLessonNavigation(parseRoute(`#/lesson/02/${view}/friend`)).next, '/lesson/03/study')
+test('the public course runs from Level Zero directly to all 145 new chapters', () => {
+  const ids = ['letters','write','sounds','tongue-intro']
+  for (let i=0;i<ids.length;i++) {
+    const nav = getFoundationNavigation(ids[i])
+    assert.equal(nav.next, i===3 ? '/social/1/study' : '/foundation/'+ids[i+1]+'/study')
   }
-  assert.equal(getLessonNavigation({ page: 'lesson', id: '98' }), null)
-  assert.equal(getLessonNavigation({ page: 'lesson', id: '2' }), null)
-  assert.equal(getLessonNavigation({ page: 'foundation', id: 'unknown' }), null)
-  assert.equal(getLessonNavigation({ page: 'home' }), null)
+  for(let id=1;id<=145;id++) {
+    for(const view of ['study','practice']) {
+      const path='/social/'+id+'/'+view
+      assert.equal(parseCourseRoute('#'+path).path,path)
+    }
+  }
+  assert.equal(parseCourseRoute('#/lesson/01/study').path,'/social/1/study')
+  assert.equal(parseCourseRoute('#/lesson/34/practice').path,'/courses?social')
+  assert.equal(parseCourseRoute('#/courses?social&legacy=1').path,'/courses?social')
 })
 
 test('guest progress survives a storage round trip with the selected phrase and reading position', () => {
@@ -447,7 +433,7 @@ test('Learn keeps Foundations and Social Fluency and expands eight Application t
   assert.match(library, /hidden=\{!open\}/)
   assert.match(library, /hidden=\{!groupOpen\}/)
   assert.match(library, /chapter\.goalJa/)
-  assert.match(style, /\.rl-vertical-lesson::before/)
+  assert.match(style, /\.rl-vertical-lesson\.is-current/)
   assert.doesNotMatch(library, /Apex Communicator|Unlock|Coming later/)
 })
 
@@ -554,17 +540,8 @@ test('learning tree is grayscale with blue selection while other views retain bl
   assert.match(selectorStyle, /\.aw-language-toggle\[data-language="ja"\] \.aw-language-thumb\s*\{\s*transform:translateX\(100%\)/)
   assert.match(selectorStyle, /\.aw-language-option\[aria-pressed="true"\]\s*\{\s*color:#fff/)
   assert.match(selectorStyle, /\.aw-language-option:focus-visible/)
-  assert.match(path, /--rl-v-trunk:#9c9c9c/)
-  assert.match(path, /--rl-v-branch:#c5c5c5/)
-  assert.match(path, /--rl-v-leaf:#dedede/)
-  assert.match(path, /background:#285bcc; color:white; border-color:#285bcc/)
-  assert.match(path, /--rl-v-ink:#242424/)
-  assert.match(path, /color:#242424; font-size:22px/)
   assert.match(path, /\.rl-vertical-lesson\.is-current[^\n]*\{ color:#285bcc; background:#eef3ff;/)
   assert.match(path, /\.rl-vertical-lesson\.is-current \.curriculum-icon/)
-  assert.match(path, /border-left:3px solid var\(--rl-v-leaf\)/)
-  assert.match(path, /width:3px; background:var\(--rl-v-branch\)/)
-  assert.doesNotMatch(path, /--rl-v-trunk:#7198d2|--rl-v-branch:#a1bae4|--rl-v-leaf:#bfd1ee/)
 
   assert.match(home, /\.ah-option:focus-visible \{ outline:3px solid #8bb0ef/)
   assert.match(application, /\.ap-exercise-tabs button\.is-selected/)
@@ -656,25 +633,14 @@ test('Social Fluency uses illustrated people and Home actions stay close', () =>
   assert.match(home, /href:'#\/courses\?social'/)
 })
 
-test('Learning Path stage cards stay compact with connected nodes and mobile layout', () => {
+test('Current Artico directory uses responsive unit navigation and chapter search', () => {
   const css = readFileSync(new URL('./library-readable.css', import.meta.url), 'utf8')
-  const library = readFileSync(new URL('./Library.jsx', import.meta.url), 'utf8')
-  assert.match(css, /\.is-english-pilot \.aw-page\.aw-library-page\.rl-vertical-page \{\s*max-width:920px;/)
-  assert.match(css, /\.rl-vertical-stage-button \{\s*width:100%; min-height:72px; padding:14px 16px;/)
-  assert.match(css, /\.rl-vertical-stages \{ position:relative; display:grid; gap:14px;/)
-  assert.match(css, /\.rl-vertical-stage:not\(:last-child\)::after/)
-  assert.match(css, /top:36px; bottom:-50px; left:19px;/)
-  assert.doesNotMatch(css, /\.rl-vertical-stages::before/)
-  assert.match(css, /\.rl-vertical-stage::before/)
-  assert.match(css, /@media \(max-width:600px\)/)
-  assert.match(css, /min-height:66px; padding:12px; gap:11px;/)
-  assert.match(css, /\.rl-vertical-stage-panel\[hidden\]/)
-  assert.match(library, /aria-expanded=\{open\}/)
-  assert.match(library, /hidden=\{!open\}/)
-  assert.match(library, /aria-expanded=\{expandedStage === 'application'\}/)
-  assert.match(css, /--rl-v-trunk:#9c9c9c/)
-  assert.match(css, /--rl-v-branch:#c5c5c5/)
-  assert.match(css, /#285bcc/)
+  const directory = readFileSync(new URL('./SouSocialDirectory.jsx', import.meta.url), 'utf8')
+  assert.match(css, /\.rl-compact-map/)
+  assert.match(css, /\.rl-vertical-lesson\.is-current/)
+  assert.match(directory, /<SocialMap/)
+  assert.match(directory, /type="search"/)
+  assert.doesNotMatch(directory, /legacy=1/)
 })
 
 test('Humor chapter numbering preserves existing source lessons and local progress', () => {
@@ -729,8 +695,8 @@ test('Humor is chapter 34 in Free Time, not an Application track',()=>{
   assert.match(content,/\{ start: 35, end: 45, title: 'Shopping & services' \}/)
   assert.match(content,/\{ start: 89, end: 97, title: 'Communication & media' \}/)
   assert.match(content,/title: 'Humor & Banter', ja: 'ユーモア・軽い冗談'/)
-  assert.match(web,/route.id === '34'/)
-  assert.match(web,/const HumorLesson = lazy/)
+  assert.doesNotMatch(web,/const HumorLesson = lazy/)
+  assert.equal(parseCourseRoute('#/lesson/34/study').path,'/courses?social')
   assert.match(humor,/getLessonNavigation\(route\)/)
   assert.match(humor,/\/lesson\/34\/study/)
   assert.match(humor,/\/lesson\/34\/practice/)

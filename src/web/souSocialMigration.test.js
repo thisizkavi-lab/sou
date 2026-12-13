@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { emptyLearning, sanitizeLearning, parseCourseRoute, visit, learningItem } from './learning.js'
 test('new social numbering has a separate namespace and old links still resolve', () => {
-  assert.equal(parseCourseRoute('#/lesson/34/study').page,'lesson')
+  assert.equal(parseCourseRoute('#/lesson/34/study').page,'courses')
   assert.equal(parseCourseRoute('#/social/34/study').page,'social-v2')
   assert.equal(parseCourseRoute('#/social/145/practice?line=l145-st-1').line,'l145-st-1')
   assert.equal(parseCourseRoute('#/social/146/study').path,'/courses?foundation')
-  assert.equal(parseCourseRoute('#/courses?social&legacy=1').path,'/courses?social&legacy=1')
+  assert.equal(parseCourseRoute('#/courses?social&legacy=1').path,'/courses?social')
   const last=visit(emptyLearning,'/social/145/practice?line=l145-st-1')
   assert.equal(sanitizeLearning(last).lastPractice,last.last)
   assert.equal(parseCourseRoute('',last.last).path,last.last)
