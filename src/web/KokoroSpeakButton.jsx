@@ -1,101 +1,127 @@
-import { useEffect, useState } from 'react'
-import { speakKokoroSpeech, stopKokoroSpeech, prefetchKokoroSpeech } from './kokoroSpeech'
-import { vocabularySpokenText } from './vocabularySpokenText'
-import { readVocabularyVoiceMode } from './vocabularyVoiceMode'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { loadRecordingGroup, recordedClip, vocabularyRecordingGroup, socialRecordingGroup } from './recordedCourseAudio'
+import { recordedSpeechPosition, speak, stopSpeech } from './social-fluency/lib/speech'
 import './kokoro-speech.css'
+import { speakKokoroSpeech, stopKokoroSpeech } from './kokoroSpeech'
 
-// Keeps a pronunciation control separate from cards' reveal/click actions.
-export default function KokoroSpeakButton({ text, japanese = false, rate = 0.95, className = '', upcoming = [] }) {
-  const [phase, setPhase] = useState('idle')
-  const [slowLoading, setSlowLoading] = useState(false)
+const VocabularyTopic = createContext(null)
+let mostRecentRequest = 0
+
+export function VocabularyAudioScope({ topic, children }) {
   useEffect(() => {
-    if (phase !== 'loading') { setSlowLoading(false); return }
-    const timer = setTimeout(() => setSlowLoading(true), 2600)
-    return () => clearTimeout(timer)
-  }, [phase])
-  async function testSpeaker(event) {
-    event.stopPropagation()
-    // A short tone tests the browser's actual audio output, independent of
-    // speechSynthesis, WebGPU, and neural model downloads.
-    try {
-      const Context = window.AudioContext || window.webkitAudioContext
-      if (!Context) throw new Error('Web Audio unsupported')
-      const context = new Context()
-      await context.resume()
-      const oscillator = context.createOscillator()
-      const gain = context.createGain()
-      const now = context.currentTime
-      oscillator.type = 'sine'
-      oscillator.frequency.value = 660
-      gain.gain.setValueAtTime(0.0001, now)
-      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.025)
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28)
-      oscillator.connect(gain)
-      gain.connect(context.destination)
-      oscillator.onended = () => { void context.close() }
-      oscillator.start(now)
-      oscillator.stop(now + 0.3)
-    } catch (error) {
-      console.warn('Artico: audio output check unavailable.', error)
+    stopSpeech()
+    if (topic) void loadRecordingGroup(vocabularyRecordingGroup(topic))
+    return stopSpeech
+  }, [topic])
+
+  return <VocabularyTopic.Provider value={topic}>{children}</VocabularyTopic.Provider>
+}
+
+export default function RecordedVocabularyButton({
+  text, topic: explicitTopic, socialChapter, recordingKey, japanese = false, rate = 1, className = '',
+}) {
+  const scope = useContext(VocabularyTopic)
+  const topic = explicitTopic ?? scope
+  const group = socialChapter ? socialRecordingGroup(Number(socialChapter)) : topic ? vocabularyRecordingGroup(topic) : null
+  const key = recordingKey || text
+  const id = `${group}:${text}`
+  const [phase, setPhase] = useState('idle')
+  const request = useRef(0)
+  const resume = useRef(0)
+  const cancel = useRef(null)
+
+  useEffect(() => {
+    resume.current = 0
+    setPhase('idle')
+    return () => {
+      request.current = 0
+      cancel.current?.()
+      cancel.current = null
     }
-  }
-  const spoken = vocabularySpokenText(text)
-  const play = (event) => {
+  }, [id])
+
+  function play(event) {
     event.stopPropagation()
-    if (phase === 'loading' || phase === 'playing') {
-      stopKokoroSpeech()
+    if (phase === 'playing' || phase === 'loading') {
+      resume.current = recordedSpeechPosition(id)
+      request.current = 0
+      cancel.current?.()
+      setPhase(resume.current > 0 ? 'paused' : 'idle')
       return
     }
-    const useDeviceVoice = readVocabularyVoiceMode() === 'device'
-    void speakKokoroSpeech(spoken, {
-      rate,
-      preferKokoro: !useDeviceVoice,
-      preferDevice: useDeviceVoice,
-      onLoading: () => setPhase('loading'),
-      onStart: () => setPhase('playing'),
-      onCancel: () => setPhase('idle'),
-      onEnd: () => setPhase('idle'),
-      onError: () => setPhase('error'),
-    })
-    if (!useDeviceVoice) prefetchKokoroSpeech(upcoming.map(vocabularySpokenText))
+
+    const attempt = ++mostRecentRequest
+    request.current = attempt
+    stopSpeech()
+    setPhase('loading')
+    const load = () => {
+      if (request.current !== attempt || mostRecentRequest !== attempt) {
+        if (request.current === attempt) setPhase('idle')
+        return
+      }
+      const clip = group ? (recordedClip(group, key) || recordedClip(group, 'practice-' + key)) : null
+      if (!clip) {
+        if (group) { setPhase('pending'); return }
+        const stillCurrent = callback => () => { if (request.current === attempt) callback() }
+        cancel.current = stopKokoroSpeech
+        void speakKokoroSpeech(text, { rate, onStart: stillCurrent(() => setPhase('playing')), onEnd: stillCurrent(() => setPhase('idle')), onCancel: stillCurrent(() => setPhase('idle')), onError: stillCurrent(() => setPhase('error')) })
+        return
+      }
+      const stillCurrent = callback => () => { if (request.current === attempt) callback() }
+      cancel.current = speak(text, {
+        recordingId: id,
+        audioUrl: clip.url,
+        rate,
+        startAt: resume.current,
+        onStart: stillCurrent(() => setPhase('playing')),
+        onEnd: stillCurrent(() => {
+          resume.current = 0
+          setPhase('idle')
+        }),
+        onCancel: stillCurrent(() => {
+          resume.current = 0
+          setPhase('idle')
+        }),
+        onError: stillCurrent(() => setPhase('error')),
+      })
+    }
+    if (!group || recordedClip(group, key)) load()
+    else void loadRecordingGroup(group).then(load)
   }
-  const title = phase === 'loading'
-    ? (japanese ? '音声の準備中。初回はダウンロードが必要です。' : 'Preparing voice. The first use downloads the model.')
-    : phase === 'playing'
-      ? (japanese ? '音声を停止' : 'Stop pronunciation')
-      : phase === 'error'
-        ? (japanese ? '音声を再試行。聞こえない場合は端末の英語音声を確認してください。' : 'Retry pronunciation. If silent, check your system English speech voices.')
-        : (japanese ? 'アメリカ英語の発音を聞く' : 'Hear American English pronunciation')
+
+  const isPlaying = phase === 'playing'
+  const isLoading = phase === 'loading'
+  const title = isPlaying
+    ? (japanese ? '発音を一時停止する' : 'Pause pronunciation')
+    : (japanese ? 'アメリカ英語の発音を聞く' : 'Hear American English pronunciation')
   return (
     <>
-    <button
-      type="button"
-      className={'artico-speak ' + className + (phase === 'loading' ? ' is-loading' : '') + (phase === 'playing' ? ' is-playing' : '') + (phase === 'error' ? ' is-error' : '')}
-      title={title}
-      aria-label={title + ': ' + text}
-      aria-busy={phase === 'loading'}
-      onClick={play}
-      onMouseEnter={() => { if (readVocabularyVoiceMode() !== 'device') prefetchKokoroSpeech([spoken]) }}
-      onFocus={() => { if (readVocabularyVoiceMode() !== 'device') prefetchKokoroSpeech([spoken]) }}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-        <path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12" />
-      </svg>
-    </button>
-    {phase === 'loading' && slowLoading && (
-      <span className="artico-speak-status" role="status">
-        {japanese ? '音声を準備中です。初回はモデルの取得に時間がかかる場合があります。' : 'Preparing offline voice. The first download can take some time.'}
-      </span>
-    )}
-    {phase === 'error' && (
-      <span className="artico-speak-status is-error" role="status">
-        {japanese ? '音声が再生できませんでした。' : 'Speech could not start.'}
-        <button type="button" onClick={testSpeaker}>
-          {japanese ? '音声出力を確認' : 'Test speaker'}
-        </button>
-      </span>
-    )}
+      <button
+        type="button"
+        className={`artico-speak ${className}${isLoading ? ' is-loading' : ''}${isPlaying ? ' is-playing' : ''}`}
+        title={title}
+        aria-label={title + ': ' + text}
+        aria-busy={isLoading}
+        onClick={play}
+        onFocus={() => { if (topic) void loadRecordingGroup(group) }}
+        onPointerEnter={() => { if (topic) void loadRecordingGroup(group) }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {isPlaying
+            ? <path d="M9 5v14m6-14v14" />
+            : <path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" />}
+        </svg>
+      </button>
+      {phase === 'pending' && (
+        <span className="artico-speak-status" role="status">
+          {japanese ? 'この発音音声は準備中です。' : 'This recording is being prepared.'}
+        </span>
+      )}
+      {phase === 'error' && (
+        <span className="artico-speak-status is-error" role="status">
+          {japanese ? '音声を再生できませんでした。' : 'The recording could not play. Tap to retry.'}
+        </span>
+      )}
     </>
   )
 }

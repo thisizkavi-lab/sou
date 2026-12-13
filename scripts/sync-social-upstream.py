@@ -55,6 +55,10 @@ with tempfile.TemporaryDirectory(prefix="sou-artico-") as temp:
     indexes = sorted((source / media / "index").glob("lesson-*.json"))
     if len(indexes) != 145:
         raise RuntimeError(f"Expected 145 audio indexes, found {len(indexes)}")
+    vocab_indexes = sorted((source / media / "index").glob("vocab-*.json"))
+    if len(vocab_indexes) != 78:
+        raise RuntimeError(f"Expected 78 vocabulary audio indexes, found {len(vocab_indexes)}")
+    indexes += vocab_indexes
     clips = set()
     for index in indexes:
         copy(index, ROOT / media / "index" / index.name)

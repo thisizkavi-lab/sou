@@ -277,7 +277,7 @@ export function Saved({ learning, save }) {
               <article key={item.id}>
                 <div className="sou-saved-expression">
                   <p lang="en">{item.en}</p>
-                  <KokoroSpeakButton text={item.en} japanese={language === 'ja'} />
+                  <KokoroSpeakButton text={item.en} topic={item.topic ? Number(item.topic) : undefined} socialChapter={item.socialChapter} recordingKey={item.socialChapter ? item.id.split(':').slice(2).join(':') : undefined} japanese={language === 'ja'} />
                 </div>
                 {language === 'ja' && item.ja && <p lang="ja">{item.ja}</p>}
                 <div className="aw-actions">
