@@ -1,0 +1,88 @@
+name: Audit live Sou in Chromium
+on:
+  push:
+    branches: [audit-production-parity]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install real browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Probe deployed site, not local build
+        run: |
+          python -u - <<'PY'
+          import json, time, sys
+          from playwright.sync_api import sync_playwright
+          base = 'https://thisizkavi-lab.github.io/sou/'
+          routes = [
+            ('#/courses?foundation', '.aw-library-page'),
+            ('#/foundation/tongue-intro/study', '.ln-navigation a[rel=next]'),
+            ('#/courses?social', '.rl-unit-picker'),
+            ('#/social/1/study', '.sfv5-page .ip-lesson-goal'),
+            ('#/social/1/practice', '.sfv5-page .ip-lesson-goal'),
+            ('#/lesson/98/study', '.aw-page'),
+            ('#/lesson/98/study/03', '.vl-detail-page'),
+            ('#/saved', '.aw-library-page'),
+          ]
+          failures = []
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for width, height in [(1280, 900), (390, 844)]:
+                  for route, selector in routes:
+                      context = browser.new_context(viewport={'width':width,'height':height}, is_mobile=width<500, has_touch=width<500)
+                      page = context.new_page()
+                      errors, network = [], []
+                      page.on('pageerror', lambda e: errors.append(str(e)))
+                      page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+                      page.on('response', lambda r: network.append([r.status,r.url,r.headers.get('content-type','')]) if r.status >= 400 else None)
+                      page.on('requestfailed', lambda r: network.append([r.failure,r.url]) if r.failure != 'net::ERR_ABORTED' else None)
+                      result = {'route':route, 'width':width}
+                      try:
+                          response = page.goto(base+'?audit='+str(int(time.time()))+route, wait_until='domcontentloaded', timeout=25000)
+                          result['document'] = response.status
+                          result['headers'] = {k:v for k,v in response.headers.items() if k in ['age','etag','cache-control','last-modified','x-cache']}
+                          page.locator(selector).first.wait_for(timeout=18000)
+                          page.wait_for_timeout(750)
+                          result['ready'] = True
+                      except Exception as e:
+                          result['ready'] = False
+                          result['failure'] = str(e).splitlines()[0]
+                      try:
+                          result['visible'] = page.locator('body').inner_text(timeout=5000)[:400]
+                          result['scripts'] = page.locator('script[src]').evaluate_all('(els) => els.map(e=>e.src)')
+                          result['reload_error'] = bool(page.get_by_text('Reload latest version',exact=True).count())
+                          result['bad_images'] = page.locator('img').evaluate_all('(els)=>els.filter(e=>e.complete && e.naturalWidth===0).map(e=>e.src).slice(0,10)')
+                          if route == '#/foundation/tongue-intro/study' and result['ready']:
+                              page.locator(selector).first.click(timeout=5000)
+                              page.wait_for_url('**/#/social/1/study',timeout=8000)
+                              page.locator('.sfv5-page .ip-lesson-goal').first.wait_for(timeout=18000)
+                              result['next_navigation'] = 'passed'
+                          if route == '#/lesson/98/study/03' and result['ready']:
+                              buttons = page.locator('button.artico-speak')
+                              result['audio_buttons'] = buttons.count()
+                              if buttons.count():
+                                  page.evaluate("""() => {window.auditAudio=[]; for (const event of ['playing','ended','error']) document.addEventListener(event,e=>{if(e.target instanceof HTMLMediaElement)window.auditAudio.push([event,e.target.currentSrc,e.target.currentTime])},true)}""")
+                                  audio = []
+                                  page.on('response',lambda r: audio.append([r.status,r.url]) if '.mp3' in r.url or '.wav' in r.url else None)
+                                  buttons.first.click(timeout=5000)
+                                  page.wait_for_timeout(3500)
+                                  result['audio_events'] = page.evaluate('window.auditAudio')
+                                  result['audio_requests'] = audio
+                      except Exception as e:
+                          result['interaction_failure'] = str(e).splitlines()[0]
+                      result['errors'] = errors[:20]
+                      result['network_failures'] = network[:30]
+                      if not result.get('ready') or result.get('reload_error') or result.get('interaction_failure'):
+                          failures.append([width,route])
+                      print('AUDIT '+json.dumps(result,ensure_ascii=False),flush=True)
+                      context.close()
+              browser.close()
+          print('FAILED_ROUTES '+json.dumps(failures))
+          sys.exit(bool(failures))
+          PY
