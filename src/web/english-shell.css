@@ -247,3 +247,37 @@
   z-index: 2;
 }
 .vl01-card-item > .sou-bookmark + .sou-bookmark { right: 89px; }
+
+/* Sou has a single scroll surface. Prevent the outer document from scrolling
+   past the app or rubber-banding into a blank page, including mobile browsers. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#root {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #fbfaf7;
+}
+.aw-app.is-english-pilot {
+  height: 100%;
+  min-height: 0;
+  overscroll-behavior: none;
+}
+.is-english-pilot .aw-main {
+  min-height: 0;
+}
+.is-english-pilot .aw-viewport {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+/* Study ends at its navigation footer, with only a small breathing space.
+   Leave practice layouts and their controls alone. */
+.is-english-pilot .aw-viewport .ip-page:has(> .ln-footer .ip-study-end) {
+  padding-bottom: 24px;
+}

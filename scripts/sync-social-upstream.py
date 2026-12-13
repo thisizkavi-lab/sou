@@ -81,12 +81,9 @@ with tempfile.TemporaryDirectory(prefix="sou-artico-") as temp:
     print(f"Imported 145 lessons, {len(clips)} recordings and studio assets.")
 
 edit("SocialFluencyLesson.tsx", [
-    ("import { useLanguage } from '../Language';", "import { useLanguage } from '../Language';\nimport SouStudyBookmarks from '../SouStudyBookmarks';\nimport '../sou-social.css';"),
     ("const { activeLanguage } = useLanguage();", "const { language: activeLanguage } = useLanguage();"),
     ("#/lesson/"+chr(36)+"{VOCABULARY_CHAPTER_ID}/study", "#/lesson/98/study"),
     ("Chapter {VOCABULARY_CHAPTER_ID}", "Chapter 98"),
-    ("        <StudyLessonView\n", "        <>\n        <StudyLessonView\n"),
-    ("          onVisited={handleLessonVisited}\n        />", "          onVisited={handleLessonVisited}\n        />\n        <SouStudyBookmarks lesson={lesson} lang={supportLang} />\n        </>"),
 ])
 edit("lib/route.ts", [
     ("head === 'lesson'", "head === 'social'"),
@@ -136,4 +133,4 @@ for path in SOCIAL.rglob("*"):
         path.write_text(text.replace("#/lesson/", "#/social/"), encoding="utf-8")
 STAMP.parent.mkdir(parents=True, exist_ok=True)
 STAMP.write_text(DIGEST)
-print("Sou routing, bookmarks and local practice persistence patched.")
+print("Sou routing and local practice persistence patched.")

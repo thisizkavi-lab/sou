@@ -429,3 +429,6 @@ jobs:
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify public Sou website after deployment
+        run: python3 scripts/smoke-sou-pages.py --live
