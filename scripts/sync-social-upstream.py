@@ -60,14 +60,19 @@ with tempfile.TemporaryDirectory(prefix="sou-artico-") as temp:
         raise RuntimeError(f"Expected 78 vocabulary audio indexes, found {len(vocab_indexes)}")
     indexes += vocab_indexes
     clips = set()
+    lookup = {}
     for index in indexes:
         copy(index, ROOT / media / "index" / index.name)
         data = json.loads(index.read_text(encoding="utf-8"))
-        for entry in data["clips"].values():
+        for key, entry in data["clips"].items():
+            if index.name.startswith("vocab-"):
+                lookup.setdefault(key, entry)
+            lookup.setdefault(entry[0], entry)
             clip = entry[1]
             if not re.fullmatch(r"clips/[A-Za-z0-9_./-]+\.mp3", clip) or ".." in Path(clip).parts:
                 raise RuntimeError(f"Unexpected recording path: {clip}")
             clips.add(clip)
+    (ROOT / media / 'index' / 'all-recorded-text.json').write_text(json.dumps({'schema': 1, 'complete': True, 'clips': lookup}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     for clip in sorted(clips):
         copy(source / media / clip, ROOT / media / clip)
     for i in range(1, 146):

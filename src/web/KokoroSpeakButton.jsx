@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { loadRecordingGroup, recordedClip, vocabularyRecordingGroup, socialRecordingGroup } from './recordedCourseAudio'
 import { recordedSpeechPosition, speak, stopSpeech } from './social-fluency/lib/speech'
 import './kokoro-speech.css'
-import { speakKokoroSpeech, stopKokoroSpeech } from './kokoroSpeech'
 
 const VocabularyTopic = createContext(null)
 let mostRecentRequest = 0
@@ -54,19 +53,18 @@ export default function RecordedVocabularyButton({
     request.current = attempt
     stopSpeech()
     setPhase('loading')
-    const load = () => {
+    const load = async () => {
       if (request.current !== attempt || mostRecentRequest !== attempt) {
         if (request.current === attempt) setPhase('idle')
         return
       }
-      const clip = group ? (recordedClip(group, key) || recordedClip(group, 'practice-' + key)) : null
+      let clip = group ? (recordedClip(group, key) || recordedClip(group, 'practice-' + key)) : null
       if (!clip) {
-        if (group) { setPhase('pending'); return }
-        const stillCurrent = callback => () => { if (request.current === attempt) callback() }
-        cancel.current = stopKokoroSpeech
-        void speakKokoroSpeech(text, { rate, onStart: stillCurrent(() => setPhase('playing')), onEnd: stillCurrent(() => setPhase('idle')), onCancel: stillCurrent(() => setPhase('idle')), onError: stillCurrent(() => setPhase('error')) })
-        return
+        await loadRecordingGroup('all-recorded-text')
+        if (request.current !== attempt || mostRecentRequest !== attempt) return
+        clip = recordedClip('all-recorded-text', text)
       }
+      if (!clip) { setPhase('pending'); return }
       const stillCurrent = callback => () => { if (request.current === attempt) callback() }
       cancel.current = speak(text, {
         recordingId: id,
