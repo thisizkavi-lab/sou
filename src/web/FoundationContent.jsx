@@ -351,6 +351,24 @@ export function YouTubeLessonPlayer({
   const containerRef = useRef(null)
   const iframeRef = useRef(null)
   const hasStartedRef = useRef(false)
+  const [nearby, setNearby] = useState(autoplay)
+
+  // Preserve the frame while delaying off-screen non-autoplay players.
+  useEffect(() => {
+    const host = containerRef.current
+    if (nearby || !host) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearby(true)
+      return
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      observer.disconnect()
+      setNearby(true)
+    }, { root: host.closest('main'), rootMargin: '80px 0px' })
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [nearby])
 
   useEffect(() => {
     const container = containerRef.current
@@ -430,7 +448,7 @@ export function YouTubeLessonPlayer({
       window.removeEventListener('message', handleMessage)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [autoplay, endAt, loopSegment, startAt])
+  }, [nearby, autoplay, endAt, loopSegment, startAt])
 
   const origin =
     typeof window === 'undefined' ? '' : `&origin=${encodeURIComponent(window.location.origin)}`
@@ -447,14 +465,14 @@ export function YouTubeLessonPlayer({
   return (
     <div className="youtube-lesson-player" ref={containerRef}>
       <div className="youtube-player-frame">
-        <iframe
+        {nearby && <iframe
           ref={iframeRef}
           src={source}
           title={title}
           loading="eager"
           allow="autoplay; accelerometer; encrypted-media; picture-in-picture; web-share"
           allowFullScreen
-        />
+        />}
       </div>
       <div className="youtube-player-caption">
         <span>{credit}</span>

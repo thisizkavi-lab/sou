@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "7f549d0ce07c38817a031989cb83e77722a0cbd8"
+PIN = "6cb61af7b7bdabe4ac4a901dd94b822e476fc080"
 STAMP = ROOT / ".cache/sou-social-upstream" / PIN
 DIGEST = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 SOCIAL = ROOT / "src/web/social-fluency"
@@ -44,12 +44,12 @@ with tempfile.TemporaryDirectory(prefix="sou-artico-") as temp:
     run(source, "config", "remote.origin.partialclonefilter", "blob:none")
     run(source, "fetch", "--depth=1", "--filter=blob:none", "origin", PIN)
     run(source, "sparse-checkout", "init", "--no-cone")
-    run(source, "sparse-checkout", "set", "--no-cone", "/src/web/social-fluency/", "/src/web/recordedCourseAudio.ts", "/public/social-fluency/", "/public/models/studio/", "/public/audio/artico-course/v1/")
+    run(source, "sparse-checkout", "set", "--no-cone", "/src/web/social-fluency/", "/src/web/recordedCourseAudio.ts", "/public/social-fluency/", "/public/models/studio/", "/public/audio/artico-course/v1/", "/public/fonts/")
     run(source, "checkout", "--detach", "FETCH_HEAD")
     actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
     if actual != PIN:
         raise RuntimeError("Wrong upstream revision")
-    for relative in ("src/web/social-fluency", "src/web/recordedCourseAudio.ts", "public/social-fluency", "public/models/studio"):
+    for relative in ("src/web/social-fluency", "src/web/recordedCourseAudio.ts", "public/social-fluency", "public/models/studio", "public/fonts"):
         copy(source / relative, ROOT / relative)
     media = Path("public/audio/artico-course/v1")
     indexes = sorted((source / media / "index").glob("lesson-*.json"))
@@ -129,7 +129,6 @@ edit("components/study/PhrasesInActionPlayer.tsx", [
     ("if (textMessage || !scene || typeof window.WebGL2RenderingContext === 'undefined') return;", "if (!scene || typeof window.WebGL2RenderingContext === 'undefined') return;"),
     ("{!textMessage && mount3DStage && (", "{mount3DStage && ("),
     ("isSpeechActive={isSpeechActive}", "isSpeechActive={!textMessage && isSpeechActive}"),
-    ("turnProgress={isSpeechActive ? liveTurnFrac : null}", "turnProgress={!textMessage && isSpeechActive ? liveTurnFrac : null}"),
 ])
 edit("components/study/stage3d/sceneMedium.ts", [
     ("(id?:string): 'phone'|'video'|undefined => id && PHONE_SCENES.has(id)", "(id?:string): 'text'|'phone'|'video'|undefined => id && TEXT_MESSAGE_SCENES.has(id) ? 'text' : id && PHONE_SCENES.has(id)"),

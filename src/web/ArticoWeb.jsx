@@ -9,7 +9,8 @@ import './english-shell.css'
 import { getLearningStage, learningStages, levelZero } from './pathway'
 import { isStaleAssetFailure, shouldRefreshStaleAssets } from './routeRecovery.js'
 
-import { loadSocialLesson, warmSocialLesson } from './souPreload'
+import { loadSocialLesson, warmSocialLesson, warmSouRoute } from './souPreload'
+if (typeof window !== 'undefined') warmSouRoute(parseCourseRoute(window.location.hash))
 const SocialV2 = lazy(loadSocialLesson)
 import SocialDirectory from './SouSocialDirectory'
 const LevelZeroCourse = lazy(() => import('./Library').then(module => ({ default: module.LevelZeroCourse })))
@@ -41,6 +42,7 @@ function useRoute(last, beforeChange) {
     const change = () => {
       const next = parseCourseRoute(window.location.hash, lastRef.current)
       if (next.path === currentRoute.current.path) return
+      warmSouRoute(next)
       beforeChangeRef.current(currentRoute.current)
       currentRoute.current = next
       setRoute(next)
@@ -131,7 +133,7 @@ export default function ArticoWeb() {
     return () => clearTimeout(timer)
   }, [route.path])
   const notify = (message) => setToast(message)
-  const save = (item) =>
+  const save = useCallback((item) =>
     update((previous) => {
       const id = typeof item === 'string' ? item : item.id
       const savedDetails = { ...previous.savedDetails }
@@ -141,7 +143,8 @@ export default function ArticoWeb() {
       if (!saved.includes(id)) delete savedDetails[id]
       else savedDetails[id] = detail
       return { ...previous, saved, savedDetails }
-    })
+    }), [update])
+  const saveSocial = useCallback(item => save({ ...item, id: 'sf2:' + Number(item.chapter) + ':' + item.id, socialChapter: String(Number(item.chapter)), socialView: 'practice' }), [save])
   const savedIds = useMemo(() => new Set(learning.saved), [learning.saved])
   useEffect(() => {
     const capture = () => {
@@ -237,7 +240,7 @@ export default function ArticoWeb() {
   if (onLevelZero) screen = <LevelZeroCourse learning={learning} />
   else if (route.page === 'courses') screen = <SocialDirectory learning={learning} />
   else if (route.page === 'social-v2') screen = <SocialV2 key={route.path} route={route}
-    save={item => save({ ...item, id: 'sf2:' + Number(item.chapter) + ':' + item.id, socialChapter: String(Number(item.chapter)), socialView: 'practice' })} />
+    save={saveSocial} />
   else if (route.page === 'saved') screen = <Saved learning={learning} save={save} />
   else if (route.page === 'vocabulary') screen = <Vocabulary route={route} />
   else if (route.page === 'foundation')

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { loadRecordingGroup, recordedClip, vocabularyRecordingGroup, socialRecordingGroup } from './recordedCourseAudio'
-import { recordedSpeechPosition, speak, stopSpeech } from './social-fluency/lib/speech'
+import { prepareAudioURL, recordedSpeechPosition, speak, stopSpeech } from './social-fluency/lib/speech'
+import { canWarmPronunciation, pronunciationIntent } from './pronunciationAudio'
 import './kokoro-speech.css'
 
 const VocabularyTopic = createContext(null)
@@ -28,12 +29,33 @@ export default function RecordedVocabularyButton({
   const request = useRef(0)
   const resume = useRef(0)
   const cancel = useRef(null)
+  const warm = useRef(null)
+
+  function release() {
+    warm.current?.dispose?.()
+    warm.current = null
+  }
+
+  function prepare() {
+    if (!group || warm.current || !canWarmPronunciation()) return
+    const intent = {}
+    warm.current = intent
+    const find = () => recordedClip(group, key) || recordedClip(group, 'practice-' + key)
+    const buffer = () => {
+      if (warm.current !== intent) return
+      const clip = find()
+      if (clip) intent.dispose = prepareAudioURL(clip.url)
+    }
+    if (find()) buffer()
+    else void loadRecordingGroup(group).then(buffer)
+  }
 
   useEffect(() => {
     resume.current = 0
     setPhase('idle')
     return () => {
       request.current = 0
+      release()
       cancel.current?.()
       cancel.current = null
     }
@@ -101,8 +123,9 @@ export default function RecordedVocabularyButton({
         aria-label={title + ': ' + text}
         aria-busy={isLoading}
         onClick={play}
-        onFocus={() => { if (topic) void loadRecordingGroup(group) }}
-        onPointerEnter={() => { if (topic) void loadRecordingGroup(group) }}
+        {...pronunciationIntent(prepare)}
+        onPointerLeave={release}
+        onBlur={release}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           {isPlaying

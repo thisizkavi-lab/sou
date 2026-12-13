@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import ja from './locales/ja'
 import { DEFAULT_LANGUAGE, LANGUAGE_KEY, isLanguage, languages, readLanguage, translate } from './locale'
+import { languageFonts } from './languageFonts'
 import './language.css'
 
 const LanguageContext = createContext({ language: DEFAULT_LANGUAGE, t: (key) => key })
@@ -16,6 +17,15 @@ export function LanguageProvider({ children }) {
     } catch {
       setPersistent(false)
     }
+  }, [])
+  // Sou displays Japanese explanations even on some English screens. Load the
+  // full Japanese script after startup, keeping the local label subset available.
+  useEffect(() => {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = languageFonts.ja
+    document.head.append(link)
+    return () => link.remove()
   }, [])
   useEffect(() => {
     document.documentElement.lang = language

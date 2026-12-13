@@ -4,6 +4,7 @@ import App from './web/ArticoApp'
 import { LanguageProvider } from './web/Language'
 import './styles.css'
 import './web/artico.css'
+import './web/fonts.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
