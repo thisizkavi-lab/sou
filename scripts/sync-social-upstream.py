@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "689117c13afa5d592b144e06972720a665864a6e"
+PIN = "a5983af53bd96342ad2fb4829959619e675dc9ed"
 STAMP = ROOT / ".cache/sou-social-upstream" / PIN
 DIGEST = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 SOCIAL = ROOT / "src/web/social-fluency"

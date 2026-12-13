@@ -34,6 +34,11 @@ def verify(base):
             ]:
                 go(route, selector)
                 print('Verified', width, route, flush=True)
+            go('#/social/10/study', '#sec-01.ar-section-heading')
+            assert not page.locator('.ar-section-head-art, .ar-section-heading.has-inline-scene').count()
+            assert page.locator('#sec-01 .ar-section-heading-copy h2').is_visible()
+            assert page.locator('#sec-01 .ar-section-heading-copy p').is_visible()
+            print('Verified text-only section headings', width, flush=True)
             for route in ['#/foundation/sounds/study', '#/foundation/tongue-intro/study', '#/social/4/study', '#/social/7/study']:
                 go(route, '.ln-footer .ln-navigation')
                 metrics = page.evaluate("""async () => {
